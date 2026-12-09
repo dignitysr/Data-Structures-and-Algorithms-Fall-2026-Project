@@ -17,6 +17,7 @@ private:
     int CT;
     int FT;
     int waitingListInitialTimestep; //records the timestep when the car entered a list
+    CarRank rank;
     SequenceType seqType;
     CarStatus status;     
     ServiceList srvList;
@@ -27,7 +28,7 @@ private:
     int countOnArrival; // for late cars
 
 public:
-    Car(int id, int pt, int vt, int dd, SequenceType st = NS, CarStatus ss = STATUS_IDLE);
+    Car(int id, int pt, int vt, int dd, SequenceType st = NS, CarStatus ss = STATUS_IDLE,CarRank carRank=NORMAL);
     ~Car();
 
    

@@ -10,6 +10,10 @@ enum CarStatus {
     STATUS_CNCL,
     STATUS_FNSH
 };
+enum CarRank {
+    VIP,
+    NORMAL
+};
 
 enum ServiceType {
     TYPE_MU,

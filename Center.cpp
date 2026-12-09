@@ -208,6 +208,23 @@ bool Center::readyToDiag(int currentTimestep)
 	return true;
 }
 
+bool Center::vipreadyToDiag(int currentTimestep)
+{
+	while (!(vipReadyList.isEmpty() || freeDUList.isEmpty())) {
+		Car* car = nullptr;
+		vipReadyList.dequeue(car);
+		DiagBay* bay;
+		freeDUList.dequeue(bay); //dequeues a free diagnosis bay
+		car->setBay(bay); //sets bay to that car
+		centerStatistics.addBayUtilization(bay, nullptr, car);//records the timestep utilization of the type of this bay
+		int time = car->addTotalWaitingTime(currentTimestep); //adds the waiting time between ready and diag
+		centerStatistics.addTotalWaitingTime(car, time);
+		car->setStatus(STATUS_DIAG); //changes car status
+		diagCars.enqueue(car, -(currentTimestep + car->getDD())); //Enqueues the car into the cars being diagnosed list according to how much time it will take
+	}
+	return true;
+}
+
 bool Center::assignMechServiceCar(int currentTimestep)
 {
 	//Checks if no free Mechanical bays are available 
@@ -355,6 +372,43 @@ int Center::distributeIdleCars(int currentTimestep) {
 	return distributedCars;
 }
 
+int Center::vipdistributeIdleCars(int currentTimestep)
+{
+	int distributedCars = 0;
+	while (!vipIdleList.isEmpty()) {
+		Car* car = nullptr;
+		vipIdleList.peek(car);
+		int VT = car->getVT();
+
+		// terminates if the arrival time is not equal to the current timestep (cars have not arrived yet)
+		// this is completely reliant on the fact that the idle list is ordered
+		if (VT != currentTimestep) return distributedCars;
+
+		vipIdleList.dequeue(car);
+		distributedCars++;
+
+		// moves to ready if VT == PT, late if VT > PT, and early otherwise
+		if (VT == car->getPT()) {
+			car->setStatus(STATUS_REDY);
+			onTimeCount++;
+			vipReadyList.enqueue(car);
+			car->setInitialTimestep(currentTimestep); //records the timestep when the car entered the list
+		}
+		else if (VT > car->getPT()) {
+			car->setStatus(STATUS_LATE);
+			car->setCountOnArrival(onTimeCount);
+			vipLateList.enqueue(car);
+			car->setInitialTimestep(currentTimestep);
+		}
+		else {
+			car->setStatus(STATUS_ERLY);
+			vipEarlyList.enqueue(car, -car->getPT());
+		}
+	}
+
+	return distributedCars;
+}
+
 void Center::rescheduleCar(Car* car, int currentTimestep) {
 	// sets a random VT and PT for the car, with the VT being the current timestep + random number between
 	// 1 and 7 and the PT being VT + a random number between 1 and 6
@@ -401,6 +455,46 @@ void Center::handleEarlyCars(int currentTimestep, int distributedCars) {
 	}
 }
 
+void Center::viphandleEarlyCars(int currentTimestep, int distributedCars)
+{
+	Car* rescheduledCar = vipEarlyList.removeRandomCar(Presc); // reschedule a random car
+	if (rescheduledCar) {
+		rescheduleCar(rescheduledCar, currentTimestep);
+		centerStatistics.incrementReschedulingCount();
+	}
+
+	// moves 3 early cars up to ready if 0 cars have been distributed from idle this timestep
+	if (vipReadyList.isEmpty() && distributedCars == 0) {
+		for (int i = 0; i < 3; i++) {
+			Car* car = nullptr;
+			int _ = 0;
+			vipEarlyList.dequeue(car, _);
+
+			if (!car) return;
+
+			car->setStatus(STATUS_REDY);
+			onTimeCount++;
+			vipReadyList.enqueue(car);
+
+		}
+	}
+
+	// moves a car to ready if its appointment time is equal to its current timestep
+	Car* car = nullptr;
+	int PT = 0;
+	while (vipEarlyList.peek(car, PT) && car && PT == currentTimestep) {
+		vipEarlyList.dequeue(car, PT);
+
+		car->setStatus(STATUS_REDY);
+		onTimeCount++;
+		vipReadyList.enqueue(car);
+
+
+		car = nullptr;
+		PT = 0;
+	}
+}
+
 void Center::handleLateCars(int currentTimestep) {
 	Car* cancelledCar = lateList.cancelRandomCar(Pcancel); //cancels a late car randomly if it meets the probability
 	if (cancelledCar) { cancelCar(cancelledCar, currentTimestep); cancelledCar->setFT(currentTimestep); centerStatistics.addFinishedCarWT(cancelledCar); cancelledCar->setStatus(STATUS_CNCL); centerStatistics.incrementCancellationCount(); }
@@ -415,6 +509,26 @@ void Center::handleLateCars(int currentTimestep) {
 		readyList.enqueue(car);
 		int time = car->addTotalWaitingTime(currentTimestep); //adds the waiting time between late and ready!
 		centerStatistics.addTotalWaitingTime(car,time);
+
+		car = nullptr;
+		carsTransferred++;
+	}
+}
+void Center::viphandleLateCars(int currentTimestep)
+{
+	Car* cancelledCar = vipLateList.cancelRandomCar(Pcancel); //cancels a late car randomly if it meets the probability
+	if (cancelledCar) { cancelCar(cancelledCar, currentTimestep); cancelledCar->setFT(currentTimestep); centerStatistics.addFinishedCarWT(cancelledCar); cancelledCar->setStatus(STATUS_CNCL); centerStatistics.incrementCancellationCount(); }
+	Car* car = nullptr;
+	int carsTransferred = 0;
+	while (vipLateList.peek(car) && onTimeCount >= car->getCountOnArrival() + 2) {
+		if (carsTransferred == 2) return;
+		vipLateList.dequeue(car);
+
+		car->setStatus(STATUS_REDY);
+		onTimeCount++;
+		vipReadyList.enqueue(car);
+		int time = car->addTotalWaitingTime(currentTimestep); //adds the waiting time between late and ready!
+		centerStatistics.addTotalWaitingTime(car, time);
 
 		car = nullptr;
 		carsTransferred++;
@@ -435,9 +549,13 @@ Car* Center::handleCarAfterDiag(Car* car, int currentTimestep) {
 
 
 bool Center::runSimulation(int currentTimestep) {
+	int vipdistributedCars = vipdistributeIdleCars(currentTimestep);
 	int distributedCars = distributeIdleCars(currentTimestep);
+	viphandleEarlyCars(currentTimestep, vipdistributedCars);
 	handleEarlyCars(currentTimestep, distributedCars);
+	viphandleLateCars(currentTimestep);
 	handleLateCars(currentTimestep);
+	vipreadyToDiag(currentTimestep);
 	readyToDiag(currentTimestep);
 	handleDiagnosis(currentTimestep);
 	assignService(currentTimestep);

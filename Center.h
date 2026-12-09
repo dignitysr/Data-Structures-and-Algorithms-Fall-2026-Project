@@ -37,12 +37,19 @@ class Center
 	WaitWU washWaitingList;
 	WaitMU mechWaitingList;
 	WaitEU elecWaitingList;
+	WaitWU vipWashWaitingList;
+	WaitMU vipMechWaitingList;
+	WaitEU vipElecWaitingList;
 
 	PriorityQueue<Car*> diagCars;
 	LinkedQueue<Car*>  readyList;
 	LATEList lateList;
 	ERLYList earlyList;
 	IDLEList idleList;
+	LinkedQueue<Car*>  vipReadyList;
+	LATEList vipLateList;
+	ERLYList vipEarlyList;
+	IDLEList vipIdleList;
 
 public:
 	void loadFile(string filename);
@@ -59,9 +66,12 @@ public:
 	bool assignToRandomBay(Car* car, int currentTimestep);
 	
 	int distributeIdleCars(int currentTimestep);
+	int vipdistributeIdleCars(int currentTimestep);
 	void diagnoseCars(int currentTimestep);
 	void handleEarlyCars(int currentTimestep, int distributedCars);
+	void viphandleEarlyCars(int currentTimestep, int distributedCars);
 	void handleLateCars(int currentTimestep);
+	void viphandleLateCars(int currentTimestep);
 	// i hate me
 	void handleDiagnosis(int currentTimestep);
     bool handleNextService(Car* car, int currentTimestep);
@@ -70,6 +80,7 @@ public:
 	void returnBayToFreeList(Bay* bay);
 
 	bool readyToDiag(int currentTimestep); //Transfers a car from ready list to a diagnosis bay
+	bool vipreadyToDiag(int currentTimestep); //Transfers a car from ready list to a diagnosis bay
 
 	//Assigns a car from the waiting list of a bay to its corresponding bay
 	bool assignMechServiceCar(int currentTimestep); 
