@@ -257,6 +257,28 @@ bool Center::assignMechServiceCar(int currentTimestep)
 	return true;
 }
 
+bool Center::vipassignMechServiceCar(int currentTimestep)
+{
+	while (!(vipmechWaitingList.isEmpty() || freeMUList.isEmpty())) {
+		Car* temp = nullptr;
+		vipmechWaitingList.dequeue(temp);
+		MechBay* bay;
+		Service* ser;
+		temp->getSrvList().dequeue(ser); //Removes the service from the car's service list
+		freeMUList.dequeue(bay); //Removes the bay from free bay list
+		bay->incrementCount();
+		temp->setBay(bay);//sets bay to that car
+		temp->setStatus(STATUS_SERV); //Changes car Status
+		centerStatistics.addBayUtilization(bay, ser, temp);//records the timestep utilization of the type of this bay
+		int time = temp->addTotalWaitingTime(currentTimestep);
+		centerStatistics.addTotalWaitingTime(temp, time);
+
+		serviceCars.enqueue(temp, -(currentTimestep + ser->getDuration())); //Enqueues the car into cars in service based on its completion time
+	}
+
+	return true;
+}
+
 bool Center::assignElecServiceCar(  int currentTimestep)
 {
 	//Checks if np free bay is available
@@ -273,6 +295,27 @@ bool Center::assignElecServiceCar(  int currentTimestep)
 		int time = temp->addTotalWaitingTime(currentTimestep);
 		centerStatistics.addTotalWaitingTime(temp, time);
 	
+		temp->setStatus(STATUS_SERV); //Changes car Status
+		serviceCars.enqueue(temp, -(currentTimestep + ser->getDuration()));//Enqueues the car into cars in service based on its completion time
+	}
+	return true;
+}
+
+bool Center::vipassignElecServiceCar(int currentTimestep)
+{
+	while (!(vipelecWaitingList.isEmpty() || freeEUList.isEmpty())) {
+		Car* temp = nullptr;
+		vipelecWaitingList.dequeue(temp);
+		ElecBay* bay;
+		Service* ser;
+		temp->getSrvList().dequeue(ser);
+		freeEUList.dequeue(bay);//Removes the bay from free bay list
+		bay->incrementCount();
+		temp->setBay(bay);//sets bay to that car
+		centerStatistics.addBayUtilization(bay, ser, temp);//records the timestep utilization of the type of this bay
+		int time = temp->addTotalWaitingTime(currentTimestep);
+		centerStatistics.addTotalWaitingTime(temp, time);
+
 		temp->setStatus(STATUS_SERV); //Changes car Status
 		serviceCars.enqueue(temp, -(currentTimestep + ser->getDuration()));//Enqueues the car into cars in service based on its completion time
 	}
@@ -302,11 +345,36 @@ bool Center::assignWashServiceCar( int currentTimestep)
 	}
 	return true;
 }
+bool Center::vipassignWashServiceCar(int currentTimestep)
+{
+	while (!(vipwashWaitingList.isEmpty() || freeWUList.isEmpty())) {
+		Car* temp = nullptr;
+		vipwashWaitingList.dequeue(temp);
+		//Checks if the waiting list has a car or not
+		WashBay* bay;
+		Service* ser;
+		temp->getSrvList().dequeue(ser);
+		freeWUList.peek(bay);//Removes the bay from free bay list
+		bay->incrementCount();
+		if (bay->getCarCount() == bay->getCapacity()) freeWUList.dequeue(bay);
+		temp->setBay(bay);//sets bay to that car
+		centerStatistics.addBayUtilization(bay, ser, temp);//records the timestep utilization of the type of this bay
+		temp->setStatus(STATUS_SERV); //Changes car Status
+		int time = temp->addTotalWaitingTime(currentTimestep);
+		centerStatistics.addTotalWaitingTime(temp, time);
+
+		serviceCars.enqueue(temp, -(currentTimestep + ser->getDuration())); //Enqueues the car into cars in service based on its completion time
+	}
+	return true;
+}
 void Center::assignService( int currentTimestep)
 {
 	//Calls all three assign service car functions
+	vipassignMechServiceCar(currentTimestep);
+	vipassignElecServiceCar(currentTimestep);
+	vipassignWashServiceCar(currentTimestep);
 	assignMechServiceCar(currentTimestep);
-		assignWashServiceCar(currentTimestep);
+	assignWashServiceCar(currentTimestep);
 	assignElecServiceCar(currentTimestep);
 }
 
@@ -423,7 +491,10 @@ void Center::rescheduleCar(Car* car, int currentTimestep) {
 	// 1 and 7 and the PT being VT + a random number between 1 and 6
 	int VTNew = (currentTimestep + (rand() % 6) + 1);
 	int PTNew = (VTNew + (rand() % 5) + 1);
-	idleList.reschedule(car, VTNew, PTNew);
+	if (car->getrank() == NORMAL)
+		idleList.reschedule(car, VTNew, PTNew);
+	else
+		vipIdleList.reschedule(car, VTNew, PTNew);
 }
 
 void Center::handleEarlyCars(int currentTimestep, int distributedCars) {
