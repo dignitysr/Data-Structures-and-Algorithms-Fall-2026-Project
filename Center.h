@@ -84,8 +84,11 @@ public:
 
 	//Assigns a car from the waiting list of a bay to its corresponding bay
 	bool assignMechServiceCar(int currentTimestep); 
+	bool vipassignMechServiceCar(int currentTimestep); 
 	bool assignElecServiceCar(int currentTimestep);
+	bool vipassignElecServiceCar(int currentTimestep);
 	bool assignWashServiceCar(int currentTimestep);
+	bool vipassignWashServiceCar(int currentTimestep);
 
 
 	void assignService(int currentTimestep); //dequeues all service waiting lists in one timestep
