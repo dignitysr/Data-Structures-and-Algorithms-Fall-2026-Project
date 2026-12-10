@@ -17,6 +17,11 @@ Car::~Car() {
     }
 }
 
+CarRank Car::getrank()
+{
+    return rank;
+}
+
 int Car::getID() {
     return ID;
 }

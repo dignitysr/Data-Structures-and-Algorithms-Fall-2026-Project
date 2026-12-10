@@ -159,15 +159,24 @@ bool Center::handleNextService(Car* car,int currentTimestep) {
 		switch (choosenService->getServiceType()) {
 
 		case  TYPE_MU: {
-			mechWaitingList.enqueue(car);
+			if (car->getrank() == NORMAL)
+				mechWaitingList.enqueue(car);
+			else
+				vipmechWaitingList.enqueue(car);
 			break;
 		}
 		case  TYPE_EU: {
-			elecWaitingList.enqueue(car);
+			if (car->getrank() == NORMAL)
+				elecWaitingList.enqueue(car);
+			else
+				vipelecWaitingList.enqueue(car);
 			break;
 		}
 		default: {
-			washWaitingList.enqueue(car);
+			if (car->getrank() == NORMAL)
+				washWaitingList.enqueue(car);
+			else
+				vipwashWaitingList.enqueue(car);
 			break;
 		}
 		}

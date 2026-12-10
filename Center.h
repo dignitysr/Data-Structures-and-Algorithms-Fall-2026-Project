@@ -37,9 +37,9 @@ class Center
 	WaitWU washWaitingList;
 	WaitMU mechWaitingList;
 	WaitEU elecWaitingList;
-	WaitWU vipWashWaitingList;
-	WaitMU vipMechWaitingList;
-	WaitEU vipElecWaitingList;
+	WaitWU vipwashWaitingList;
+	WaitMU vipmechWaitingList;
+	WaitEU vipelecWaitingList;
 
 	PriorityQueue<Car*> diagCars;
 	LinkedQueue<Car*>  readyList;

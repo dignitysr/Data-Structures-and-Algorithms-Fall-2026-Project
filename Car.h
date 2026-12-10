@@ -31,7 +31,7 @@ public:
     Car(int id, int pt, int vt, int dd, SequenceType st = NS, CarStatus ss = STATUS_IDLE,CarRank carRank=NORMAL);
     ~Car();
 
-   
+    CarRank getrank();
     int getID();
     int getPT();
     int getVT();
