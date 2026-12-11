@@ -488,9 +488,9 @@ int Center::vipdistributeIdleCars(int currentTimestep)
 
 void Center::rescheduleCar(Car* car, int currentTimestep) {
 	// sets a random VT and PT for the car, with the VT being the current timestep + random number between
-	// 1 and 7 and the PT being VT + a random number between 1 and 6
+	// 1 and 7 and the PT being PT old + a random number between 1 and 6
 	int VTNew = (currentTimestep + (rand() % 6) + 1);
-	int PTNew = (VTNew + (rand() % 5) + 1);
+	int PTNew = (car->getPT() + (rand() % 5) + 1);
 	if (car->getrank() == NORMAL)
 		idleList.reschedule(car, VTNew, PTNew);
 	else
