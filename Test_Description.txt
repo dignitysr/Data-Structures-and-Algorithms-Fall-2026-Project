@@ -1,0 +1,6 @@
+File Input1 -> 100 cars and the probability of cancellation = 17 and the probability of rescheduling = 0 (Result in Output1Final);
+File Input2 -> 150 cars and the probability of cancellation = 0 and the probability of rescheduling = 26 (Result in Output2Final);
+File Input3 -> 200 cars and the probability of cancellation = 0 and the probability of rescheduling = 0 (Result in Output3Final);
+File Input4 -> 250 cars and the probability of cancellation = 80 and the probability of rescheduling = 80 (Result in Output4Final);
+File Input5 -> 300 cars and the probability of cancellation = 18 and the probability of rescheduling = 24 (Result in Output5Final);
+File Input6 -> 350 cars and the probability of cancellation = 12 and the probability of rescheduling = 29 (Result in Output6Final);
