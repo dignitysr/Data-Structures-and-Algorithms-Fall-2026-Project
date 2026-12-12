@@ -576,7 +576,10 @@ void Center::viphandleEarlyCars(int currentTimestep, int distributedCars)
 }
 
 void Center::handleLateCars(int currentTimestep) {
-	Car* cancelledCar = lateList.cancelRandomCar(Pcancel); //cancels a late car randomly if it meets the probability
+	Car* cancelledCar=nullptr;
+	if (Pcancel > 0) {
+		cancelledCar = lateList.cancelRandomCar(Pcancel); //cancels a late car randomly if it meets the probability
+	}
 	if (cancelledCar) { cancelCar(cancelledCar, currentTimestep); cancelledCar->setFT(currentTimestep); centerStatistics.addFinishedCarWT(cancelledCar); cancelledCar->setStatus(STATUS_CNCL); centerStatistics.incrementCancellationCount(); }
 	Car* car = nullptr;
 	int carsTransferred = 0;
