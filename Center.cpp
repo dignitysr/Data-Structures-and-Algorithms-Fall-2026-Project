@@ -583,7 +583,7 @@ void Center::handleLateCars(int currentTimestep) {
 	if (cancelledCar) { cancelCar(cancelledCar, currentTimestep); cancelledCar->setFT(currentTimestep); centerStatistics.addFinishedCarWT(cancelledCar); cancelledCar->setStatus(STATUS_CNCL); centerStatistics.incrementCancellationCount(); }
 	Car* car = nullptr;
 	int carsTransferred = 0;
-	while (lateList.peek(car) && onTimeCount >= car->getCountOnArrival() + 2) {
+	while (lateList.peek(car) && (onTimeCount >= car->getCountOnArrival() + 2 || readyList.isEmpty())) {
 		if (carsTransferred == 2) return;
 		lateList.dequeue(car);
 
